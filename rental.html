@@ -571,8 +571,7 @@
   function isTruthy(v){if(v===true||v===1)return true;if(!v)return false;const s=String(v).trim().toLowerCase();return s.includes('true')||s.includes('yes')||s.includes('過期')||s.includes('到期');}
   function setStatus(m,e=false){status.classList.toggle('statusError',!!e);status.innerHTML=m||'';}
   function updateStatusInStep2(){if(state.loadingOptions)return;if(!Object.keys(state.availabilityMap||{}).length){setStatus(state.mode==='reschedule'?'目前沒有可更改的時段':'目前沒有可預約的時段');return;}if(!state.dateKey){setStatus('請先選擇上方日期');return;}if(state.cart.length>0){setStatus(isSolo()?`已選擇 ${state.cart.length} 個時段，共 $${state.cart.length*unitCost()}`:`已選擇 ${state.cart.length} 堂時段`);return;}setStatus(`已選日期：${state.dateKey}`);}
-  const PACK_WEEKS = 3;   // 包月：點選那堂＋後續 3 週＝共 4 堂（需與 index.html / rental.html 一致）
-  function getAvailableRecurringWeeks(sk,ts){let c=0,cur=new Date(String(sk).replace(/-/g,'/'));for(let i=1;i<=PACK_WEEKS;i++){cur=addDays(cur,7);if(cur>getLimitDate())break;const dk=ymd(cur),s=state.availabilityMap[dk];if(s&&s.includes(ts)&&canBookNow(dk,ts))c++;}return c;}
+  function getAvailableRecurringWeeks(sk,ts){let c=0,cur=new Date(String(sk).replace(/-/g,'/'));for(let i=1;i<=12;i++){cur=addDays(cur,7);if(cur>getLimitDate())break;const dk=ymd(cur),s=state.availabilityMap[dk];if(s&&s.includes(ts)&&canBookNow(dk,ts))c++;}return c;}
 
   function setStep(n){
     state.step = n;
@@ -786,7 +785,7 @@
 
   function addBatchItems(startDateKey, timeStr) {
       let current = createSafeDate(startDateKey, '00:00'); const limit = getLimitDate(); let addedCount = 0;
-      for (let w = 1; w <= PACK_WEEKS; w++) { current = addDays(current, 7); if (current > limit) break; const dKey = ymd(current); const exists = state.cart.some(item => item.date === dKey && item.time === timeStr); const slotsForDay = state.availabilityMap[dKey]; const isAvailable = slotsForDay && slotsForDay.includes(timeStr); if (!exists && isAvailable && canBookNow(dKey, timeStr)) { if (state.cart.length >= state.remainingCredits) { Swal.fire({ icon: 'info', title: '額度已滿', html: `已幫您排入 <b style="font-weight:950;">${addedCount} 堂</b>，剩餘額度已全數用畢`, confirmButtonColor: '#0e6ba8' }); break; } state.cart.push({ date: dKey, time: timeStr, ts: current.getTime() + parseInt(timeStr.split(':')[0])*3600000 }); addedCount++; } }
+      while(true) { current = addDays(current, 7); if (current > limit) break; const dKey = ymd(current); const exists = state.cart.some(item => item.date === dKey && item.time === timeStr); const slotsForDay = state.availabilityMap[dKey]; const isAvailable = slotsForDay && slotsForDay.includes(timeStr); if (!exists && isAvailable && canBookNow(dKey, timeStr)) { if (state.cart.length >= state.remainingCredits) { Swal.fire({ icon: 'info', title: '額度已滿', html: `已幫您排入 <b style="font-weight:950;">${addedCount} 堂</b>，剩餘額度已全數用畢`, confirmButtonColor: '#0e6ba8' }); break; } state.cart.push({ date: dKey, time: timeStr, ts: current.getTime() + parseInt(timeStr.split(':')[0])*3600000 }); addedCount++; } }
       return addedCount;
   }
 
