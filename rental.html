@@ -513,6 +513,9 @@
   function cleanJson(t){ return String(t).trim().replace(/:\s*"""/g, ':""').replace(/:\s*\$\s*([\d,]+(?:\.\d+)?)/g, (m, v) => ': ' + v.replace(/,/g, '')).replace(/:\s*,/g, ': "",').replace(/:\s*}/g, ': ""}'); }
   function createSafeDate(d,t){if(!d||!t)return new Date(0);const c=String(d).replace(/[\/\.]/g,'-'),[y,m,x]=c.split('-').map(Number),[h,min]=String(t).split(':').map(Number);return new Date(y,m-1,x,h,min);}
   function pad2(n){return String(n).padStart(2,'0');}
+  // 扣堂異常時段比對用：統一成「YYYY-MM-DD_HH:MM」
+  function slotKey(b){ const d = String(b.date || '').trim().replace(/\//g, '-').replace(/^(\d{4})-(\d{1,2})-(\d{1,2}).*$/, (m, y, mo, da) => `${y}-${pad2(mo)}-${pad2(da)}`); const t = String(b.time || '').trim().replace(/^(\d{1,2}):(\d{2}).*$/, (m, h, mi) => `${pad2(h)}:${mi}`); return `${d}_${t}`; }
+  function creditErrorKeys(result){ const raw = String((result && result.creditErrorSlots) || ''); return new Set(raw.split(/[\r\n|]+/).map(s => s.trim()).filter(Boolean).map(s => { const [d, t] = s.split('_'); return slotKey({ date: d, time: t }); })); }
   function ymd(d){return `${d.getFullYear()}-${pad2(d.getMonth()+1)}-${pad2(d.getDate())}`;}
   function startOfDay(d){return new Date(d.getFullYear(),d.getMonth(),d.getDate());}
   function addDays(d,n){const x=new Date(d);x.setDate(x.getDate()+n);return x;}
@@ -1271,19 +1274,26 @@
                function parseItem(item) { if (Array.isArray(item)) item.forEach(parseItem); else if (typeof item === 'object' && item !== null) { if(Object.keys(item).length > 0) parsedList.push(item); } else if (typeof item === 'string' && item.trim() !== "") { try { let obj = JSON.parse(item); if (Array.isArray(obj)) obj.forEach(parseItem); else parsedList.push(obj); } catch (e) {} } }
                parseItem(rawResults);
                
-               const rawString = JSON.stringify(result).replace(/\\"/g, '"').replace(/\\/g, '');
+               const rawString = JSON.stringify(Object.assign({}, result, { creditErrorSlots: '' })).replace(/\\"/g, '"').replace(/\\/g, '');   // 扣堂異常的時段不算成功
                let successBookings = state.cart.filter(item => { const dateDash = String(item.date).replace(/\//g, '-'), dateSlash = String(item.date).replace(/-/g, '/'), time = item.time; const regexDash = new RegExp(`${dateDash}.{0,50}?${time}|${time}.{0,50}?${dateDash}`), regexSlash = new RegExp(`${dateSlash}.{0,50}?${time}|${time}.{0,50}?${dateSlash}`); return regexDash.test(rawString) || regexSlash.test(rawString); });
                if (isSolo() && typeof resList === 'string') { const nz = s => String(s).replace(/\s/g, '').replace(/[‐-―−－~～-]/g, '-'); const rs = nz(resList); successBookings = state.cart.filter(item => rs.includes(nz(`${item.date}(${weekdayZhFromDateKey(item.date)})${item.time}-`))); }  // 忽略空白、各種破折號統一，避免格式小差異誤判
-               else if (successBookings.length === 0 && (!result.results || result.results.length === 0 || JSON.stringify(result.results).length < 10)) { successBookings = [...state.cart]; }
+               else if (successBookings.length === 0 && (!result.results || result.results.length === 0 || JSON.stringify(result.results).length < 10)) { const ceSkip = creditErrorKeys(result); successBookings = state.cart.filter(b => !ceSkip.has(slotKey(b))); }
                
                let failedBookings = state.cart.filter(item => !successBookings.includes(item));
                const actualSuccessCount = successBookings.length; const actualRemain = result["Remaining credits"] ?? result.remainingCredits ?? "--"; state.remainingCredits = actualRemain !== "--" ? parseInt(actualRemain, 10) : state.remainingCredits;
+               // Make 回傳扣堂異常的時段（每行一筆「YYYY-MM-DD_HH:MM」），與「被搶先」分開顯示
+               const creditErrSet = creditErrorKeys(result);
+               const creditFailed = failedBookings.filter(b => creditErrSet.has(slotKey(b)));
+               const takenFailed = failedBookings.filter(b => !creditErrSet.has(slotKey(b)));
+               const slotListHtml = (list, color) => list.map(b => `<div style="color:${color}; font-weight:950; text-align:center;">• ${b.date} ${b.time}</div>`).join('');
+               const failSectionsHtml = (takenFailed.length ? `<p style="margin:0 0 10px 0; font-weight:900;">以下時段已被搶先預約：</p><div style="background:#fff5f5; padding:12px; border-radius:10px; margin-bottom:16px;">${slotListHtml(takenFailed, 'var(--danger)')}</div>` : '')
+                   + (creditFailed.length ? `<p style="margin:0 0 10px 0; font-weight:900; text-wrap:balance;">以下時段因系統查詢堂數異常未完成預約，已通知教練協助確認：</p><div style="background:#fff8e6; padding:12px; border-radius:10px; margin-bottom:16px;">${slotListHtml(creditFailed, '#9a5b00')}</div>` : '');
                
                if (actualSuccessCount > 0) {
                    if (failedBookings.length > 0) {
                        let failedHtml = failedBookings.map(b => `<div style="color:var(--danger); font-weight:950; text-align:center;">• ${b.date} ${b.time}</div>`).join('');
                        let successHtml = successBookings.map(b => `<div style="color:var(--primary); font-weight:950; text-align:center;">• ${b.date} ${b.time}</div>`).join('');
-                       await Swal.fire({ icon: 'warning', title: '糟糕！部分時段已被預約！', html: `<div style="font-size:15px; line-height:1.6; text-align:center;"><p style="margin:0 0 10px 0; font-weight:900;">以下時段已被搶先預約：</p><div style="background:#fff5f5; padding:12px; border-radius:10px; margin-bottom:16px;">${failedHtml}</div><p style="margin:0 0 10px 0; font-weight:900;">為您成功保留以下時段：</p><div style="background:#dcecf7; padding:12px; border-radius:10px;">${successHtml}</div></div>`, showCancelButton: true, cancelButtonText: '返回', confirmButtonText: 'OK', confirmButtonColor: '#0e6ba8' }).then(async (res) => {
+                       await Swal.fire({ icon: 'warning', title: takenFailed.length ? '糟糕！部分時段已被預約！' : '部分時段未完成預約', html: `<div style="font-size:15px; line-height:1.6; text-align:center;">${failSectionsHtml}<p style="margin:0 0 10px 0; font-weight:900;">為您成功保留以下時段：</p><div style="background:#dcecf7; padding:12px; border-radius:10px;">${successHtml}</div></div>`, showCancelButton: true, cancelButtonText: '返回', confirmButtonText: 'OK', confirmButtonColor: '#0e6ba8' }).then(async (res) => {
                            if (res.isConfirmed) {
                                if(liff.isInClient()) { try { const successListForFlex = successBookings.map(item => ({ date: item.date, time: timeText(item.time), weekday: weekdayZhFromDateKey(item.date) })); await liff.sendMessages([createSuccessFlexMessage(actualSuccessCount, actualRemain, successListForFlex, isReschedule, state.rescheduleSource)]); } catch (msgErr) {} }
                                liff.closeWindow();
@@ -1295,7 +1305,12 @@
                        if(liff.isInClient()) { try { const successListForFlex = successBookings.map(item => ({ date: item.date, time: timeText(item.time), weekday: weekdayZhFromDateKey(item.date) })); await liff.sendMessages([createSuccessFlexMessage(actualSuccessCount, actualRemain, successListForFlex, isReschedule, state.rescheduleSource)]); } catch (msgErr) {} }
                        liff.closeWindow();
                    }
-               } else { Swal.fire({ icon:'error', title: '糟糕！預約失敗', html: '<div style="white-space: nowrap;">所選時段皆已被預約，請選擇其他時段。</div>', confirmButtonColor: '#b23a2b' }); setStep(2); btnNext.disabled = false; btnNext.textContent = "確認送出"; }
+               } else { Swal.fire({ icon:'error', title: creditFailed.length ? '預約未完成' : '糟糕！預約失敗', html: creditFailed.length ? `<div style="font-size:15px; line-height:1.6; text-align:center;">${failSectionsHtml}</div>` : '<div style="white-space: nowrap;">所選時段皆已被預約，請選擇其他時段。</div>', confirmButtonColor: '#b23a2b' }); setStep(2); btnNext.disabled = false; btnNext.textContent = "確認送出"; }
+           } else if (creditErrorKeys(result).size > 0) {
+               // 全部時段都失敗、且其中有扣堂異常：分開列出「被搶先」與「扣堂異常」
+               const ceSet = creditErrorKeys(result); const ce = state.cart.filter(b => ceSet.has(slotKey(b))), tk = state.cart.filter(b => !ceSet.has(slotKey(b)));
+               const listHtml = (list, color) => list.map(b => `<div style="color:${color}; font-weight:950; text-align:center;">• ${b.date} ${b.time}</div>`).join('');
+               Swal.fire({ icon:'error', title: '預約未完成', html: `<div style="font-size:15px; line-height:1.6; text-align:center;">${tk.length ? `<p style="margin:0 0 10px 0; font-weight:900;">以下時段已被搶先預約：</p><div style="background:#fff5f5; padding:12px; border-radius:10px; margin-bottom:16px;">${listHtml(tk, 'var(--danger)')}</div>` : ''}<p style="margin:0 0 10px 0; font-weight:900; text-wrap:balance;">以下時段因系統查詢堂數異常未完成預約，已通知教練協助確認：</p><div style="background:#fff8e6; padding:12px; border-radius:10px;">${listHtml(ce, '#9a5b00')}</div></div>`, confirmButtonColor: '#b23a2b' }); setStep(2); btnNext.disabled = false; btnNext.textContent = "確認送出";
            } else { const failMsg = result.message || result.Message; Swal.fire({ icon:'error', title: state.mode === 'reschedule' ? '無法改期' : '糟糕！失敗', html: failMsg ? `<div style="text-align:center; white-space:nowrap; font-size:min(14px, 3.3vw); margin:0 -10px; line-height:1.7;">${String(failMsg).replace(/。\s*$/, "")}</div>` : '<div style="white-space: nowrap;">時段可能已被佔走，請重新選擇時段。</div>', confirmButtonColor: '#b23a2b' }); setStep(2); btnNext.disabled = false; btnNext.textContent = "確認送出"; }
         }catch(e){ Swal.fire({ icon:'error', title: '系統異常', html: '<div style="white-space: nowrap;">請稍後再試。</div>', confirmButtonColor: '#b23a2b' }); btnNext.disabled=false; btnNext.textContent="確認送出"; }
       }
