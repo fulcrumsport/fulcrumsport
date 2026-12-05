@@ -325,10 +325,10 @@
       },
     };
     const CAT_ORDER = ['pt1', 'pt2', 'class', 'group'];
-    /* 包班自訂堂數：最少 2 堂；單價與效期依級距套現有固定方案（1 堂請用「單堂」方案） */
-    const CLASS_CUSTOM_MIN = 2;
+    /* 包班自訂堂數：單價與效期依級距套現有固定方案（1 堂比照單堂） */
     const CLASS_TIERS = [
-      { min: 2,  max: 5,        unit: 2000, months: 2 },
+      { min: 1,  max: 1,        unit: 2000, months: 1 },
+      { min: 2,  max: 5,       unit: 2000, months: 2 },
       { min: 6,  max: 11,       unit: 2000, months: 3 },
       { min: 12, max: 17,       unit: 1800, months: 5 },
       { min: 18, max: 23,       unit: 1800, months: 7 },
@@ -351,7 +351,8 @@
           '</ul></li>' +
           '<li>單堂方案僅供體驗或臨時上課使用，效期 1 個月，<b>不可延期或轉讓</b>。</li>' +
           '<li>私人課程與包班課程使用期限完全一致。</li>' +
-          '<li>包班自訂堂數（2 堂起）之單價與使用期限依購買堂數分級：<ul>' +
+          '<li>包班自訂堂數之單價與使用期限依購買堂數分級：<ul>' +
+            '<li>1 堂：2,000 元，1 個月</li>' +
             '<li>2–5 堂：2,000 元/堂，2 個月</li><li>6–11 堂：2,000 元/堂，3 個月</li>' +
             '<li>12–17 堂：1,800 元/堂，5 個月</li><li>18–23 堂：1,800 元/堂，7 個月</li>' +
             '<li>24–29 堂：1,750 元/堂，9 個月</li><li>30–35 堂：1,750 元/堂，10 個月</li>' +
@@ -669,7 +670,7 @@
         const cc = PRODUCTS.class;
         return {
           category: 'class', categoryLabel: cc.label, pool: cc.pool,
-          planId: 'ccustom', planLabel: q + '堂',
+          planId: 'ccustom', planLabel: (q === 1 ? '單堂' : q + '堂'),
           credits: q, price: q * t.unit, unitPrice: t.unit, months: t.months
         };
       }
@@ -739,7 +740,7 @@
       const custom = document.createElement('div');
       custom.className = 'planCard' + (state.classCustom ? ' sel' : '');
       custom.innerHTML = '<div class="planLeft"><div class="planName">自訂堂數</div>' +
-        '<div class="planAvg">最少 ' + CLASS_CUSTOM_MIN + ' 堂・依<a class="secLink" id="classPriceInline">價目表</a>計價</div></div>' +
+        '<div class="planAvg">依<a class="secLink" id="classPriceInline">價目表</a>計價</div></div>' +
         '<input id="classQtyInput" class="qtyInline" inputmode="numeric" placeholder="堂數" value="' + (state.classCustom && state.classQty ? state.classQty : '') + '" />';
       const pv = document.createElement('div');
       pv.id = 'classCustomPreview';
@@ -768,7 +769,7 @@
       const t = classTier(v);
       if(!t){
         state.classQty = null;
-        if(pv) pv.textContent = '請輸入 ' + CLASS_CUSTOM_MIN + ' 堂以上';
+        if(pv) pv.textContent = '請輸入堂數';
         paySec.classList.add('hide');
         refresh();
         return;
@@ -781,7 +782,7 @@
     }
     function showClassPrices(){
       const rows = CLASS_TIERS.map(t => {
-        const range = t.max === Infinity ? (t.min + ' 堂以上') : (t.min + '–' + t.max + ' 堂');
+        const range = t.max === Infinity ? (t.min + ' 堂以上') : (t.min === t.max ? t.min + ' 堂' : t.min + '–' + t.max + ' 堂');
         return '<tr><td>' + range + '</td><td>' + money(t.unit) + ' 元/堂</td><td>' + t.months + ' 個月</td></tr>';
       }).join('');
       Swal.fire({
