@@ -325,9 +325,18 @@
       },
     };
     const CAT_ORDER = ['pt1', 'pt2', 'class', 'group'];
+    /* 包班自訂堂數：最少 2 堂；單價與效期依級距套現有固定方案（1 堂請用「單堂」方案） */
+    const CLASS_CUSTOM_MIN = 2;
+    const CLASS_TIERS = [
+      { min: 2,  max: 11,       unit: 2000, months: 3 },
+      { min: 12, max: 23,       unit: 1800, months: 5 },
+      { min: 24, max: 35,       unit: 1750, months: 9 },
+      { min: 36, max: Infinity, unit: 1700, months: 12 },
+    ];
+    function classTier(qty){ qty = Number(qty) || 0; return CLASS_TIERS.find(t => qty >= t.min && qty <= t.max) || null; }
 
     /* ====== 購買規章 ====== */
-    const RULES_VERSION = '2026-07-11';
+    const RULES_VERSION = '2026-12-05';
     const PURCHASE_RULES_HTML =
       '<div class="rules">' +
         '<h4>一、堂數與使用期限</h4>' +
@@ -339,6 +348,10 @@
           '</ul></li>' +
           '<li>單堂方案僅供體驗或臨時上課使用，<b>不可延期、保留或轉讓</b>。</li>' +
           '<li>私人課程與包班課程使用期限完全一致。</li>' +
+          '<li>包班自訂堂數（2 堂起）之單價與使用期限依購買堂數分級：<ul>' +
+            '<li>2–11 堂：2,000 元/堂，3 個月</li><li>12–23 堂：1,800 元/堂，5 個月</li>' +
+            '<li>24–35 堂：1,750 元/堂，9 個月</li><li>36 堂以上：1,700 元/堂，12 個月</li>' +
+          '</ul></li>' +
           '<li>所有贈送課程須於原課程期限內完成，逾期失效。</li>' +
         '</ol>' +
         '<h4>二、購買堂數與付款核實</h4>' +
@@ -440,7 +453,7 @@
         '<div class="ver">自主訓練儲值規章版本 ' + SOLO_RULES_VERSION + '</div>' +
       '</div>';
 
-    const state = { previewMode: false, uid: null, name: '', view: 'purchase', mode: null, category: null, plan: null, venueQty: null, venueCustom: false, topupAmount: null, topupCustom: false, payment: null, last5: '', agreed: false, recordsLoaded: false };
+    const state = { previewMode: false, uid: null, name: '', view: 'purchase', mode: null, category: null, plan: null, classQty: null, classCustom: false, venueQty: null, venueCustom: false, topupAmount: null, topupCustom: false, payment: null, last5: '', agreed: false, recordsLoaded: false };
 
     /* ====== DOM ====== */
     const $ = (id) => document.getElementById(id);
@@ -645,6 +658,16 @@
           credits: q, price: q * t.unit, unitPrice: t.unit, months: t.months
         };
       }
+      if(state.category === 'class' && state.classCustom){
+        const q = Number(state.classQty);
+        const t = classTier(q); if(!t) return null;
+        const cc = PRODUCTS.class;
+        return {
+          category: 'class', categoryLabel: cc.label, pool: cc.pool,
+          planId: 'ccustom', planLabel: q + '堂',
+          credits: q, price: q * t.unit, unitPrice: t.unit, months: t.months
+        };
+      }
       const p = currentPlan(); if(!p) return null;
       const cat = PRODUCTS[state.category];
       return {
@@ -671,7 +694,7 @@
 
     function selectCategory(key){
       if(state.category === key) return;
-      state.category = key; state.plan = null;
+      state.category = key; state.plan = null; state.classCustom = false; state.classQty = null;
       renderCategories(); renderPlans(); refresh();
     }
 
@@ -696,14 +719,71 @@
         el.onclick = () => selectPlan(p.id);
         planList.appendChild(el);
       });
+      if(state.category === 'class') appendClassCustom();
     }
 
     function selectPlan(id){
-      state.plan = id;
+      state.plan = id; state.classCustom = false; state.classQty = null;
       renderPlans();
       paySec.classList.remove('hide');
       if(!state.payment) selectPayment('transfer', true);
       refresh();
+    }
+
+    function appendClassCustom(){
+      const custom = document.createElement('div');
+      custom.className = 'planCard' + (state.classCustom ? ' sel' : '');
+      custom.innerHTML = '<div class="planLeft"><div class="planName">自訂堂數</div>' +
+        '<div class="planAvg">最少 ' + CLASS_CUSTOM_MIN + ' 堂・依<a class="secLink" id="classPriceInline">價目表</a>計價</div></div>' +
+        '<input id="classQtyInput" class="qtyInline" inputmode="numeric" placeholder="堂數" value="' + (state.classCustom && state.classQty ? state.classQty : '') + '" />';
+      const pv = document.createElement('div');
+      pv.id = 'classCustomPreview';
+      pv.className = 'last5Tip' + (state.classCustom ? '' : ' hide');
+      pv.style.textAlign = 'center';
+      const inp = custom.querySelector('#classQtyInput');
+      const priceLink = custom.querySelector('#classPriceInline');
+      priceLink.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); showClassPrices(); });
+      custom.onclick = (e) => { if(e.target === inp || e.target === priceLink) return; enterClassCustom(); inp.focus(); };
+      // 聚焦時只切換樣式、不重繪清單，避免輸入框失焦
+      inp.addEventListener('focus', () => { if(!state.classCustom) enterClassCustom(); });
+      inp.addEventListener('input', () => { inp.value = inp.value.replace(/\D/g, '').slice(0, 3); enterClassCustom(); });
+      planList.appendChild(custom);
+      planList.appendChild(pv);
+    }
+    function enterClassCustom(){
+      state.plan = null; state.classCustom = true;
+      const cards = planList.querySelectorAll('.planCard');
+      cards.forEach((c, i) => c.classList.toggle('sel', i === cards.length - 1));
+      const pv = $('classCustomPreview'); if(pv) pv.classList.remove('hide');
+      updateClassCustom();
+    }
+    function updateClassCustom(){
+      const inp = $('classQtyInput'), pv = $('classCustomPreview');
+      const v = parseInt((inp && inp.value) || '', 10);
+      const t = classTier(v);
+      if(!t){
+        state.classQty = null;
+        if(pv) pv.textContent = '請輸入 ' + CLASS_CUSTOM_MIN + ' 堂以上';
+        paySec.classList.add('hide');
+        refresh();
+        return;
+      }
+      state.classQty = v;
+      if(pv) pv.textContent = v + ' 堂 × ' + money(t.unit) + ' 元 ＝ NT$ ' + money(v * t.unit) + '（效期 ' + t.months + ' 個月）';
+      paySec.classList.remove('hide');
+      if(!state.payment) selectPayment('transfer', true);
+      refresh();
+    }
+    function showClassPrices(){
+      const rows = CLASS_TIERS.map(t => {
+        const range = t.max === Infinity ? (t.min + ' 堂以上') : (t.min + '–' + t.max + ' 堂');
+        return '<tr><td>' + range + '</td><td>' + money(t.unit) + ' 元/堂</td><td>' + t.months + ' 個月</td></tr>';
+      }).join('');
+      Swal.fire({
+        title: '包班自訂價目表',
+        html: '<table class="priceTable"><thead><tr><th>堂數</th><th>單價</th><th>使用期限</th></tr></thead><tbody>' + rows + '</tbody></table>',
+        width: 420, confirmButtonText: '關閉', confirmButtonColor: '#63732e'
+      });
     }
 
     function renderPayments(){
@@ -901,7 +981,7 @@
     }
 
     function resetForm(){
-      state.category = null; state.plan = null; state.venueQty = null; state.venueCustom = false; state.topupAmount = null; state.topupCustom = false; state.payment = null; state.last5 = '';
+      state.category = null; state.plan = null; state.classQty = null; state.classCustom = false; state.venueQty = null; state.venueCustom = false; state.topupAmount = null; state.topupCustom = false; state.payment = null; state.last5 = '';
       state.recordsLoaded = false;   // 送出後讓紀錄頁下次重新載入
       last5Input.value = '';
       const vqi = $('venueQtyInput'); if(vqi) vqi.value = '';
@@ -1044,6 +1124,7 @@
       if(categoryLabel === '自主訓練') return soloMonths(credits);
       if(categoryLabel === '場租'){ const t = venueTier(credits); return t ? t.months : null; }
       for(const k of CAT_ORDER){ const cat = PRODUCTS[k]; if(cat && cat.label === categoryLabel){ const pl = cat.plans.find(p => Number(p.credits) === Number(credits)); if(pl) return pl.months; } }
+      if(categoryLabel === '包班'){ const t = classTier(credits); return t ? t.months : null; }
       return null;
     }
     function fmtDate(d){ const p2 = (n) => String(n).padStart(2, '0'); return d.getFullYear() + '/' + p2(d.getMonth()+1) + '/' + p2(d.getDate()); }
@@ -1129,6 +1210,7 @@
       if(catKey === 'venue'){ const t = venueTier(credits); return t ? credits * t.unit : 0; }
       const cat = PRODUCTS[catKey];
       if(cat){ const pl = cat.plans.find(p => Number(p.credits) === credits); if(pl) return pl.price; }
+      if(catKey === 'class'){ const t = classTier(credits); return t ? credits * t.unit : 0; }
       return 0;
     }
     function normalizeRecord(r){
