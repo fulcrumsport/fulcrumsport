@@ -285,12 +285,12 @@
       group: SVG('<circle cx="7.5" cy="8" r="2.3"/><circle cx="16.5" cy="8" r="2.3"/><circle cx="7.5" cy="15.5" r="2.3"/><circle cx="16.5" cy="15.5" r="2.3"/>')
     };
 
-    /* ====== 商品設定：類別 → 方案。credits=實加堂數；months=使用期限(月，單堂為0)；pool=對應試算表堂數欄位（需與 Sheet/Make 對齊） ====== */
+    /* ====== 商品設定：類別 → 方案。credits=實加堂數；months=使用期限(月，單堂為1)；pool=對應試算表堂數欄位（需與 Sheet/Make 對齊） ====== */
     const PRODUCTS = {
       pt1: {
         label: '1對1', param: 'pt1', pool: '1對1堂數', icon: ICONS.pt1, desc: '一對一教練',
         plans: [
-          { id: 'p1_1',  label: '單堂',  credits: 1,  price: 1400,  months: 0 },
+          { id: 'p1_1',  label: '單堂',  credits: 1,  price: 1400,  months: 1 },
           { id: 'p1_12', label: '12堂', credits: 12, price: 14400, months: 5 },
           { id: 'p1_24', label: '24堂', credits: 24, price: 27600, months: 9 },
           { id: 'p1_36', label: '36堂', credits: 36, price: 39600, months: 12 },
@@ -299,7 +299,7 @@
       pt2: {
         label: '1對2', param: 'pt2', pool: '1對2堂數', icon: ICONS.pt2, desc: '兩人一起上',
         plans: [
-          { id: 'p2_1',  label: '單堂',  credits: 1,  price: 1800,  months: 0 },
+          { id: 'p2_1',  label: '單堂',  credits: 1,  price: 1800,  months: 1 },
           { id: 'p2_12', label: '12堂', credits: 12, price: 19200, months: 5 },
           { id: 'p2_24', label: '24堂', credits: 24, price: 37200, months: 9 },
           { id: 'p2_36', label: '36堂', credits: 36, price: 54000, months: 12 },
@@ -308,7 +308,7 @@
       class: {
         label: '包班', param: 'class', pool: '包班堂數', icon: ICONS.class, desc: '3–6 人包班',
         plans: [
-          { id: 'c1',  label: '單堂',  credits: 1,  price: 2000,  months: 0 },
+          { id: 'c1',  label: '單堂',  credits: 1,  price: 2000,  months: 1 },
           { id: 'c12', label: '12堂', credits: 12, price: 21600, months: 5 },
           { id: 'c24', label: '24堂', credits: 24, price: 42000, months: 9 },
           { id: 'c36', label: '36堂', credits: 36, price: 61200, months: 12 },
@@ -317,7 +317,7 @@
       group: {
         label: '團課', param: 'group', pool: '團課堂數', icon: ICONS.group, desc: '多人團課',
         plans: [
-          { id: 'g1',  label: '單堂',  credits: 1,  price: 400,   months: 0 },
+          { id: 'g1',  label: '單堂',  credits: 1,  price: 400,   months: 1 },
           { id: 'g12', label: '12堂', credits: 12, price: 4200,  months: 5 },
           { id: 'g24', label: '24堂', credits: 24, price: 7800,  months: 9 },
           { id: 'g48', label: '48堂', credits: 48, price: 14400, months: 12 },
@@ -328,9 +328,12 @@
     /* 包班自訂堂數：最少 2 堂；單價與效期依級距套現有固定方案（1 堂請用「單堂」方案） */
     const CLASS_CUSTOM_MIN = 2;
     const CLASS_TIERS = [
-      { min: 2,  max: 11,       unit: 2000, months: 3 },
-      { min: 12, max: 23,       unit: 1800, months: 5 },
-      { min: 24, max: 35,       unit: 1750, months: 9 },
+      { min: 2,  max: 5,        unit: 2000, months: 2 },
+      { min: 6,  max: 11,       unit: 2000, months: 3 },
+      { min: 12, max: 17,       unit: 1800, months: 5 },
+      { min: 18, max: 23,       unit: 1800, months: 7 },
+      { min: 24, max: 29,       unit: 1750, months: 9 },
+      { min: 30, max: 35,       unit: 1750, months: 10 },
       { min: 36, max: Infinity, unit: 1700, months: 12 },
     ];
     function classTier(qty){ qty = Number(qty) || 0; return CLASS_TIERS.find(t => qty >= t.min && qty <= t.max) || null; }
@@ -343,14 +346,16 @@
         '<ol>' +
           '<li><b>使用期限自教練核實付款、訂單確認後起算</b>；送出訂單當下尚未開始計算效期。</li>' +
           '<li>購買後依方案享有使用期限，逾期未使用之堂數即失效、不予保留：<ul>' +
-            '<li>12 堂：5 個月</li><li>24 堂：9 個月</li>' +
+            '<li>單堂：1 個月</li><li>12 堂：5 個月</li><li>24 堂：9 個月</li>' +
             '<li>36 堂（私人課／包班）：12 個月</li><li>48 堂（團體課）：12 個月</li>' +
           '</ul></li>' +
-          '<li>單堂方案僅供體驗或臨時上課使用，<b>不可延期、保留或轉讓</b>。</li>' +
+          '<li>單堂方案僅供體驗或臨時上課使用，效期 1 個月，<b>不可延期或轉讓</b>。</li>' +
           '<li>私人課程與包班課程使用期限完全一致。</li>' +
           '<li>包班自訂堂數（2 堂起）之單價與使用期限依購買堂數分級：<ul>' +
-            '<li>2–11 堂：2,000 元/堂，3 個月</li><li>12–23 堂：1,800 元/堂，5 個月</li>' +
-            '<li>24–35 堂：1,750 元/堂，9 個月</li><li>36 堂以上：1,700 元/堂，12 個月</li>' +
+            '<li>2–5 堂：2,000 元/堂，2 個月</li><li>6–11 堂：2,000 元/堂，3 個月</li>' +
+            '<li>12–17 堂：1,800 元/堂，5 個月</li><li>18–23 堂：1,800 元/堂，7 個月</li>' +
+            '<li>24–29 堂：1,750 元/堂，9 個月</li><li>30–35 堂：1,750 元/堂，10 個月</li>' +
+            '<li>36 堂以上：1,700 元/堂，12 個月</li>' +
           '</ul></li>' +
           '<li>所有贈送課程須於原課程期限內完成，逾期失效。</li>' +
         '</ol>' +
@@ -709,7 +714,7 @@
         const isBest = p.credits > 1 && p.id === plans[plans.length - 1].id;
         const sub = (p.credits > 1)
           ? ('效期 ' + p.months + ' 個月')
-          : '單堂・不可延期保留';
+          : ('效期 ' + p.months + ' 個月・不可延期');
         el.innerHTML =
           '<div class="planLeft">' +
             '<div class="planName">' + p.label + (isBest ? '<span class="planBadge">最優惠</span>' : '') + '</div>' +
@@ -1137,14 +1142,14 @@
     }
     function expiryParts(r, confirmed){
       const months = (r.months != null) ? Number(r.months) : planMonthsFor(r.categoryLabel, r.credits);
-      if(months === 0 || (r.categoryLabel !== '自主訓練' && Number(r.credits) === 1)) return { term: '單堂・不可延期保留', date: '' };
+      const single = r.categoryLabel !== '自主訓練' && r.categoryLabel !== '場租' && Number(r.credits) === 1;
       let date = '';
       const explicit = r.expireAt || r.expiresAt || r.expiryDate || r.validUntil;
       const ed = explicit ? parseLocalDate(explicit) : null;
       if(ed){ date = fmtDate(ed); }
       else if(confirmed){ const base = parseLocalDate(r.confirmedAt); if(base){ const exp = new Date(base); exp.setMonth(exp.getMonth() + months); date = fmtDate(exp); } }
       if(months == null) return { term: '—', date: date };
-      return { term: months + ' 個月', date: date };
+      return { term: months + ' 個月' + (single ? '・不可延期' : ''), date: date };
     }
 
     /* 剩餘天數：僅在 0~14 天內回傳整數，其餘（未到期／已過期／單堂／算不出）回 null */
