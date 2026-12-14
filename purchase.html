@@ -885,6 +885,12 @@
           payload.reportedAt = new Date().toISOString();
           r = await postOnce();
         }
+        // 尚未註冊會員：Make 回 {status:'error', code:'NOT_REGISTERED'}，顯示提示而非系統異常（finally 會還原送出鈕）
+        if(r.j && r.j.code === 'NOT_REGISTERED'){
+          setStatus('尚未完成會員註冊，訂單未送出', true);
+          Swal.fire({ icon: 'info', title: '請先完成註冊', text: '您尚未完成會員註冊，訂單未送出。完成註冊後請再重新下單。', confirmButtonText: '知道了', confirmButtonColor: '#63732e' });
+          return;
+        }
         if(!r.ok){
           const msg = (r.j && (r.j.message || r.j.error)) || r.raw || ('HTTP ' + r.res.status);
           throw new Error(msg);
