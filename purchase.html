@@ -101,6 +101,8 @@
     .recBadge { font-size: 12.5px; font-weight: 950; padding: 4px 12px; border-radius: 999px; flex: 0 0 auto; }
     .recBadge.ok { background: var(--selBg); color: var(--primary); }
     .recBadge.pending { background: #fbead6; color: #b06a2e; }
+    .recBadge.rejected { background: #eceae6; color: #6b6b6b; }
+    .recItem.rejected { border-left-color: #b9b5ad; }
     .recBadge.soon { background: #fde8d2; color: #a85a1a; }
     .recMid { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
     .recName { font-size: 18px; font-weight: 950; color: var(--text); }
@@ -1088,18 +1090,21 @@
       return d.getFullYear() + '/' + p2(d.getMonth()+1) + '/' + p2(d.getDate());
     }
     // 購買紀錄顯示付款方式時，去掉併進 paymentLabel 的「（末五碼 …）」
-    function payDisplay(label){ return String(label || '').replace(/（末五碼[^）]*）/g, '').trim(); }
+    function payDisplay(label){ return String(label || '').replace(/（末五碼[^）]*）/g, '').replace(/（(?:不成立|未收到款項)）/g, '').trim(); }
 
     /* 訂單是否已確認（清單、排序、詳情共用同一判斷） */
     function isConfirmed(r){
       return /確認|完成|已加|success|ok/i.test((r && r.status) || '') && !/待/.test((r && r.status) || '');
     }
 
+    /* 教練拒絕（未收到款項）：Make 在付款方式後加「（不成立）」且尚未核實 */
+    function isRejected(r){ return !!r && r.status === '已拒絕'; }
+
     function renderRecords(list){
       list = Array.isArray(list) ? list : [];
       // 待確認置頂；各組內再依訂單時間新到舊
       list = list.slice().sort((a, b) => {
-        const pa = isConfirmed(a) ? 1 : 0, pb = isConfirmed(b) ? 1 : 0;
+        const pa = isRejected(a) ? 2 : (isConfirmed(a) ? 1 : 0), pb = isRejected(b) ? 2 : (isConfirmed(b) ? 1 : 0);
         if(pa !== pb) return pa - pb;
         return new Date(b.reportedAt || 0) - new Date(a.reportedAt || 0);
       });
@@ -1114,11 +1119,14 @@
       state.currentRecords = list;
       recordList.innerHTML = list.map((r, i) => {
         const confirmed = isConfirmed(r);
+        const rejected = isRejected(r);
         const dl = confirmed ? daysLeftFor(r) : null;
-        const badge = confirmed
-          ? (dl != null ? '<span class="recBadge soon">' + (dl === 0 ? '今天到期' : '剩 ' + dl + ' 天到期') + '</span>' : '')
-          : '<span class="recBadge pending">待確認</span>';
-        return '<div class="recItem' + (confirmed ? '' : ' pending') + '" data-idx="' + i + '">' +
+        const badge = rejected
+          ? '<span class="recBadge rejected">訂單不成立</span>'
+          : confirmed
+            ? (dl != null ? '<span class="recBadge soon">' + (dl === 0 ? '今天到期' : '剩 ' + dl + ' 天到期') + '</span>' : '')
+            : '<span class="recBadge pending">待確認</span>';
+        return '<div class="recItem' + (rejected ? ' rejected' : (confirmed ? '' : ' pending')) + '" data-idx="' + i + '">' +
           '<div class="recTop"><span class="recId">' + (r.orderId || '—') + '</span>' + badge + '</div>' +
           '<div class="recMid"><span class="recName">' + (r.categoryLabel || '') + ' · ' + (r.planLabel || '') + '</span>' +
             '<span class="recAmount">NT$ ' + money(r.amount || 0) + '</span></div>' +
@@ -1174,10 +1182,11 @@
     function openOrderDetail(r){
       if(!r) return;
       const confirmed = isConfirmed(r);
-      const statusColor = confirmed ? '#63732e' : '#c77b34';
-      const statusTxt = confirmed ? '● 已確認' : '● 待確認';
+      const rejected = isRejected(r);
+      const statusColor = rejected ? '#6b6b6b' : (confirmed ? '#63732e' : '#c77b34');
+      const statusTxt = rejected ? '● 訂單不成立（未收到款項）' : (confirmed ? '● 已確認' : '● 待確認');
       const ex = expiryParts(r, confirmed);
-      const expiryVal = confirmed ? (ex.date || '—') : '款項確認後計算';
+      const expiryVal = rejected ? '—' : (confirmed ? (ex.date || '—') : '款項確認後計算');
       const rows =
         '<div class="osId">訂單編號 ' + (r.orderId || '') + '</div>' +
         '<div class="osRow"><span class="osKey">狀態</span><span class="osVal" style="color:' + statusColor + ';">' + statusTxt + '</span></div>' +
@@ -1245,7 +1254,7 @@
         credits: credits,
         amount: amountFor(catKey, credits),
         paymentLabel: recGet(r, '付款方式', '14') || '',
-        status: paidDate ? '已確認' : '待確認',
+        status: paidDate ? '已確認' : (/（(?:不成立|未收到款項)）/.test(String(recGet(r, '付款方式', '14') || '')) ? '已拒絕' : '待確認'),
         reportedAt: orderIdToISO(orderId) || paidDate || '',
         confirmedAt: paidDate,   // 購買日期＝款項確認後、效期起算日
         expireAt: recGet(r, '到期日', '13') || ''
