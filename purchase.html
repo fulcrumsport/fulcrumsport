@@ -1260,7 +1260,7 @@
       return {
         orderId: orderId,
         categoryLabel: categoryLabel,
-        months: (legacy && catKey === 'group' && LEGACY_GROUP_MONTHS[credits]) ? LEGACY_GROUP_MONTHS[credits] : undefined,
+        months: (Number(recGet(r, '效期', '23')) > 0) ? Number(recGet(r, '效期', '23')) : ((legacy && catKey === 'group' && LEGACY_GROUP_MONTHS[credits]) ? LEGACY_GROUP_MONTHS[credits] : undefined),
         planLabel: catKey === 'solo' ? ('儲值 ' + money(credits) + ' 元') : (credits === 1 ? '單堂' : (credits + '堂')),
         credits: credits,
         // 優先用下單當時存的金額（W 欄），避免改價後舊單顯示成新價格；沒有才用現行價目表推算
