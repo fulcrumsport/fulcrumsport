@@ -292,53 +292,61 @@
       pt1: {
         label: '1對1', param: 'pt1', pool: '1對1堂數', icon: ICONS.pt1, desc: '一對一教練',
         plans: [
-          { id: 'p1_1',  label: '單堂',  credits: 1,  price: 1400,  months: 1 },
-          { id: 'p1_12', label: '12堂', credits: 12, price: 14400, months: 5 },
-          { id: 'p1_24', label: '24堂', credits: 24, price: 27600, months: 9 },
-          { id: 'p1_36', label: '36堂', credits: 36, price: 39600, months: 12 },
+          { id: 'p1_1',  label: '單堂',  credits: 1,  price: 1600,  months: 1 },
+          { id: 'p1_12', label: '12堂', credits: 12, price: 16500, months: 5 },
+          { id: 'p1_24', label: '24堂', credits: 24, price: 31700, months: 9 },
+          { id: 'p1_36', label: '36堂', credits: 36, price: 45500, months: 12 },
         ]
       },
       pt2: {
         label: '1對2', param: 'pt2', pool: '1對2堂數', icon: ICONS.pt2, desc: '兩人一起上',
         plans: [
-          { id: 'p2_1',  label: '單堂',  credits: 1,  price: 1800,  months: 1 },
-          { id: 'p2_12', label: '12堂', credits: 12, price: 19200, months: 5 },
-          { id: 'p2_24', label: '24堂', credits: 24, price: 37200, months: 9 },
-          { id: 'p2_36', label: '36堂', credits: 36, price: 54000, months: 12 },
+          { id: 'p2_1',  label: '單堂',  credits: 1,  price: 2000,  months: 1 },
+          { id: 'p2_12', label: '12堂', credits: 12, price: 22000, months: 5 },
+          { id: 'p2_24', label: '24堂', credits: 24, price: 42700, months: 9 },
+          { id: 'p2_36', label: '36堂', credits: 36, price: 62100, months: 12 },
         ]
       },
       class: {
         label: '包班', param: 'class', pool: '包班堂數', icon: ICONS.class, desc: '3–6 人包班',
         plans: [
-          { id: 'c1',  label: '單堂',  credits: 1,  price: 2000,  months: 1 },
-          { id: 'c12', label: '12堂', credits: 12, price: 21600, months: 5 },
-          { id: 'c24', label: '24堂', credits: 24, price: 42000, months: 9 },
-          { id: 'c36', label: '36堂', credits: 36, price: 61200, months: 12 },
+          { id: 'c1',  label: '單堂',  credits: 1,  price: 2300,  months: 1 },
+          { id: 'c12', label: '12堂', credits: 12, price: 24800, months: 5 },
+          { id: 'c24', label: '24堂', credits: 24, price: 48300, months: 9 },
+          { id: 'c36', label: '36堂', credits: 36, price: 70300, months: 12 },
         ]
       },
       group: {
         label: '團課', param: 'group', pool: '團課堂數', icon: ICONS.group, desc: '多人團課',
         plans: [
-          { id: 'g1',  label: '單堂',  credits: 1,  price: 400,   months: 1 },
-          { id: 'g12', label: '12堂', credits: 12, price: 4200,  months: 5 },
-          { id: 'g24', label: '24堂', credits: 24, price: 7800,  months: 9 },
-          { id: 'g48', label: '48堂', credits: 48, price: 14400, months: 12 },
+          { id: 'g1',  label: '單堂',  credits: 1,  price: 450,   months: 1 },
+          { id: 'g12', label: '12堂', credits: 12, price: 4800,  months: 4 },
+          { id: 'g24', label: '24堂', credits: 24, price: 8900,  months: 8 },
+          { id: 'g48', label: '48堂', credits: 48, price: 16500, months: 12 },
         ]
       },
     };
     const CAT_ORDER = ['pt1', 'pt2', 'class', 'group'];
     /* 包班自訂堂數：單價與效期依級距套現有固定方案（1 堂比照單堂） */
+    /* 2027 調漲：單價逐級遞減；剛好 12／24／36 堂直接用固定方案價（見 classPriceFor） */
     const CLASS_TIERS = [
-      { min: 1,  max: 1,        unit: 2000, months: 1 },
-      { min: 2,  max: 5,       unit: 2000, months: 2 },
-      { min: 6,  max: 11,       unit: 2000, months: 3 },
-      { min: 12, max: 17,       unit: 1800, months: 5 },
-      { min: 18, max: 23,       unit: 1800, months: 7 },
-      { min: 24, max: 29,       unit: 1750, months: 9 },
-      { min: 30, max: 35,       unit: 1750, months: 10 },
-      { min: 36, max: Infinity, unit: 1700, months: 12 },
+      { min: 1,  max: 1,        unit: 2300, months: 1 },
+      { min: 2,  max: 5,        unit: 2300, months: 2 },
+      { min: 6,  max: 11,       unit: 2200, months: 3 },
+      { min: 12, max: 17,       unit: 2060, months: 5 },
+      { min: 18, max: 23,       unit: 2060, months: 7 },
+      { min: 24, max: 29,       unit: 2000, months: 9 },
+      { min: 30, max: 35,       unit: 2000, months: 10 },
+      { min: 36, max: Infinity, unit: 1950, months: 12 },
     ];
     function classTier(qty){ qty = Number(qty) || 0; return CLASS_TIERS.find(t => qty >= t.min && qty <= t.max) || null; }
+    /* 包班自訂堂數總價：剛好等於固定方案堂數 → 固定方案價；否則 堂數 × 級距單價 */
+    function classPriceFor(qty){
+      qty = Number(qty) || 0;
+      const pl = PRODUCTS.class.plans.find(p => Number(p.credits) === qty);
+      if(pl) return pl.price;
+      const t = classTier(qty); return t ? qty * t.unit : 0;
+    }
 
     /* ====== 購買規章 ====== */
     const RULES_VERSION = '2026-12-05';
@@ -673,7 +681,7 @@
         return {
           category: 'class', categoryLabel: cc.label, pool: cc.pool,
           planId: 'ccustom', planLabel: (q === 1 ? '單堂' : q + '堂'),
-          credits: q, price: q * t.unit, unitPrice: t.unit, months: t.months
+          credits: q, price: classPriceFor(q), unitPrice: Math.round(classPriceFor(q) / q), months: t.months
         };
       }
       const p = currentPlan(); if(!p) return null;
@@ -777,7 +785,11 @@
         return;
       }
       state.classQty = v;
-      if(pv) pv.textContent = v + ' 堂 × ' + money(t.unit) + ' 元 ＝ NT$ ' + money(v * t.unit) + '（效期 ' + t.months + ' 個月）';
+      if(pv){
+        const total = classPriceFor(v);
+        const isPkg = PRODUCTS.class.plans.some(p => Number(p.credits) === v);
+        pv.textContent = (isPkg ? (v + ' 堂（固定方案）＝ NT$ ' + money(total)) : (v + ' 堂 × ' + money(t.unit) + ' 元 ＝ NT$ ' + money(total))) + '（效期 ' + t.months + ' 個月）';
+      }
       paySec.classList.remove('hide');
       if(!state.payment) selectPayment('transfer', true);
       refresh();
@@ -789,7 +801,7 @@
       }).join('');
       Swal.fire({
         title: '包班自訂價目表',
-        html: '<table class="priceTable"><thead><tr><th>堂數</th><th>單價</th><th>使用期限</th></tr></thead><tbody>' + rows + '</tbody></table>',
+        html: '<table class="priceTable"><thead><tr><th>堂數</th><th>單價</th><th>使用期限</th></tr></thead><tbody>' + rows + '</tbody></table><div style="margin-top:10px;font-size:12px;color:#6b6b6b;text-align:left;line-height:1.6;">剛好 12／24／36 堂依固定方案價：' + money(PRODUCTS.class.plans.find(p => p.credits === 12).price) + '／' + money(PRODUCTS.class.plans.find(p => p.credits === 24).price) + '／' + money(PRODUCTS.class.plans.find(p => p.credits === 36).price) + ' 元。</div>',
         width: 420, confirmButtonText: '關閉', confirmButtonColor: '#63732e'
       });
     }
@@ -1231,8 +1243,26 @@
       if(catKey === 'venue'){ const t = venueTier(credits); return t ? credits * t.unit : 0; }
       const cat = PRODUCTS[catKey];
       if(cat){ const pl = cat.plans.find(p => Number(p.credits) === credits); if(pl) return pl.price; }
-      if(catKey === 'class'){ const t = classTier(credits); return t ? credits * t.unit : 0; }
+      if(catKey === 'class') return classPriceFor(credits);
       return 0;
+    }
+    /* ====== 2027-01-01 起調漲：舊單（訂單編號日期 < 2027-01-01）仍以舊價目表推算金額／團課效期 ======
+       （只影響前端顯示；試算表金額不動。有 W 欄存的實際金額時一律優先用 W 欄） */
+    const PRICE_CUTOFF_ISO = '2027-01-01';
+    const LEGACY_PLAN_PRICES = {
+      pt1:   { 1: 1400, 12: 14400, 24: 27600, 36: 39600 },
+      pt2:   { 1: 1800, 12: 19200, 24: 37200, 36: 54000 },
+      class: { 1: 2000, 12: 21600, 24: 42000, 36: 61200 },
+      group: { 1: 400,  12: 4200,  24: 7800,  48: 14400 }
+    };
+    const LEGACY_CLASS_UNITS = [ [1,1,2000], [2,11,2000], [12,23,1800], [24,35,1750], [36,Infinity,1700] ];
+    const LEGACY_GROUP_MONTHS = { 12: 5, 24: 9 };
+    function legacyAmountFor(catKey, credits){
+      credits = Number(credits) || 0;
+      const tbl = LEGACY_PLAN_PRICES[catKey];
+      if(tbl && tbl[credits] != null) return tbl[credits];
+      if(catKey === 'class'){ const t = LEGACY_CLASS_UNITS.find(x => credits >= x[0] && credits <= x[1]); return t ? credits * t[2] : 0; }
+      return amountFor(catKey, credits);
     }
     function normalizeRecord(r){
       // 判斷是否為試算表原始資料（欄名或數字 key 任一存在）；否則為前端格式（預覽假資料）原樣返回
@@ -1247,12 +1277,17 @@
       const rawOrderId = String(recGet(r, '購買訂單編號', '21') || '');
       const orderId = /^M\d+$/.test(rawOrderId) ? '' : rawOrderId;
       const paidDate = String(recGet(r, '購買日期', '12') || '').trim();
+      const isoD = orderIdToISO(orderId);
+      const legacy = isoD ? isoD.slice(0, 10) < PRICE_CUTOFF_ISO : true;   // 沒有可判斷的訂單日期（舊單 M+列號）視為舊單
+      const wAmt = Number(String(recGet(r, '金額', '22')).replace(/,/g, '')) || 0;
       return {
         orderId: orderId,
         categoryLabel: categoryLabel,
+        months: (legacy && catKey === 'group' && LEGACY_GROUP_MONTHS[credits]) ? LEGACY_GROUP_MONTHS[credits] : undefined,
         planLabel: catKey === 'solo' ? ('儲值 ' + money(credits) + ' 元') : (credits === 1 ? '單堂' : (credits + '堂')),
         credits: credits,
-        amount: amountFor(catKey, credits),
+        // 優先用下單當時存的金額（W 欄），避免改價後舊單顯示成新價格；沒有才用現行價目表推算
+        amount: wAmt > 0 ? wAmt : (legacy ? legacyAmountFor(catKey, credits) : amountFor(catKey, credits)),
         paymentLabel: recGet(r, '付款方式', '14') || '',
         status: paidDate ? '已確認' : (/（(?:不成立|未收到款項)）/.test(String(recGet(r, '付款方式', '14') || '')) ? '已拒絕' : '待確認'),
         reportedAt: orderIdToISO(orderId) || paidDate || '',
